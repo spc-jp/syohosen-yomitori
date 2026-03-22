@@ -1,0 +1,1396 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>処方箋よみとりくん｜調剤薬局 入力補助システム</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;600;700&family=Noto+Serif+JP:wght@400;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --navy:      #0f2233;
+  --navy2:     #1a3347;
+  --teal:      #0e8f7a;
+  --teal2:     #12b09a;
+  --teal-lt:   #e6f7f4;
+  --teal-mid:  #b2e8e0;
+  --green:     #1a8a4a;
+  --green-lt:  #e8f5ee;
+  --white:     #ffffff;
+  --off:       #f7fafa;
+  --slate:     #4a6572;
+  --silver:    #8aaab5;
+  --border:    #d4e8e4;
+  --border2:   #e8f0f2;
+  --warn:      #d97706;
+  --warn-lt:   #fffbeb;
+  --danger:    #dc2626;
+  --danger-lt: #fef2f2;
+  --shadow-sm: 0 2px 8px rgba(14,143,122,0.07);
+  --shadow:    0 6px 24px rgba(14,143,122,0.10);
+  --shadow-lg: 0 16px 48px rgba(14,143,122,0.14);
+  --radius:    16px;
+  --radius-sm: 10px;
+}
+
+*{margin:0;padding:0;box-sizing:border-box;}
+html{font-size:15px;}
+
+body {
+  font-family: 'Noto Sans JP', sans-serif;
+  background: var(--off);
+  color: var(--navy);
+  min-height: 100vh;
+  line-height: 1.6;
+}
+
+/* ── HEADER ── */
+.header {
+  background: var(--white);
+  border-bottom: 1px solid var(--border);
+  position: sticky; top: 0; z-index: 200;
+  box-shadow: 0 2px 16px rgba(14,143,122,0.07);
+}
+
+.header-inner {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 28px;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.logo-mark {
+  width: 40px; height: 40px;
+  background: linear-gradient(135deg, var(--teal), var(--teal2));
+  border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px;
+  box-shadow: 0 4px 12px rgba(14,143,122,0.25);
+  position: relative;
+  overflow: hidden;
+}
+
+.logo-mark::after {
+  content: '';
+  position: absolute;
+  top: -6px; right: -6px;
+  width: 20px; height: 20px;
+  background: rgba(255,255,255,0.15);
+  border-radius: 50%;
+}
+
+.logo-text { line-height: 1.2; }
+.logo-ja {
+  font-weight: 700;
+  font-size: 16px;
+  color: var(--navy);
+  letter-spacing: -0.3px;
+}
+.logo-en {
+  font-size: 10px;
+  color: var(--teal);
+  font-weight: 600;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+}
+
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.clinic-tag {
+  background: var(--teal-lt);
+  color: var(--teal);
+  border: 1px solid var(--teal-mid);
+  border-radius: 20px;
+  padding: 5px 14px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.api-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--slate);
+}
+
+.status-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--silver);
+  transition: background 0.3s;
+}
+.status-dot.active { background: var(--green); box-shadow: 0 0 6px rgba(26,138,74,0.4); }
+.status-dot.loading { background: var(--warn); animation: pulse 1s infinite; }
+.status-dot.error   { background: var(--danger); }
+
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+/* ── MAIN ── */
+.main {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 32px 28px;
+  display: grid;
+  grid-template-columns: 420px 1fr;
+  gap: 24px;
+  align-items: start;
+}
+
+/* ── PANEL ── */
+.panel {
+  background: var(--white);
+  border: 1px solid var(--border2);
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+}
+
+.panel-header {
+  padding: 18px 22px;
+  border-bottom: 1px solid var(--border2);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: linear-gradient(to right, var(--teal-lt), var(--white));
+}
+
+.panel-icon { font-size: 18px; }
+
+.panel-title {
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--navy);
+}
+
+.panel-sub {
+  font-size: 11px;
+  color: var(--slate);
+  margin-left: auto;
+  font-weight: 500;
+}
+
+.panel-body { padding: 22px; }
+
+/* ── UPLOAD ZONE ── */
+.upload-zone {
+  border: 2px dashed var(--border);
+  border-radius: var(--radius);
+  padding: 36px 20px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.25s;
+  position: relative;
+  overflow: hidden;
+  background: var(--off);
+}
+
+.upload-zone:hover,
+.upload-zone.drag-over {
+  border-color: var(--teal);
+  background: var(--teal-lt);
+}
+
+.upload-zone.has-image {
+  border-color: var(--teal);
+  border-style: solid;
+  padding: 0;
+  background: var(--navy);
+}
+
+.upload-icon { font-size: 40px; margin-bottom: 12px; opacity: 0.5; }
+
+.upload-title {
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--navy);
+  margin-bottom: 6px;
+}
+
+.upload-hint {
+  font-size: 12px;
+  color: var(--slate);
+  line-height: 1.6;
+}
+
+.upload-hint em {
+  color: var(--teal);
+  font-style: normal;
+  font-weight: 600;
+}
+
+#file-input { display: none; }
+
+#preview-img {
+  width: 100%;
+  max-height: 320px;
+  object-fit: contain;
+  display: none;
+  border-radius: calc(var(--radius) - 2px);
+}
+
+.img-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(15,34,51,0.6);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border-radius: calc(var(--radius) - 2px);
+}
+
+.upload-zone.has-image:hover .img-overlay { display: flex; }
+
+/* ── BUTTONS ── */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 20px;
+  border-radius: var(--radius-sm);
+  font-family: 'Noto Sans JP', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  border: none;
+  transition: all 0.2s;
+  letter-spacing: 0.2px;
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, var(--teal), var(--teal2));
+  color: white;
+  box-shadow: 0 4px 14px rgba(14,143,122,0.28);
+  width: 100%;
+  padding: 14px;
+  font-size: 14px;
+  border-radius: var(--radius);
+  margin-top: 18px;
+}
+.btn-primary:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 20px rgba(14,143,122,0.38);
+}
+.btn-primary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.btn-sm {
+  padding: 7px 14px;
+  font-size: 12px;
+  border-radius: 8px;
+}
+
+.btn-outline {
+  background: transparent;
+  color: var(--teal);
+  border: 1.5px solid var(--teal);
+}
+.btn-outline:hover { background: var(--teal-lt); }
+
+.btn-ghost {
+  background: var(--off);
+  color: var(--slate);
+  border: 1px solid var(--border);
+}
+.btn-ghost:hover { background: var(--border2); }
+
+.btn-danger {
+  background: var(--danger-lt);
+  color: var(--danger);
+  border: 1px solid #fca5a5;
+}
+.btn-danger:hover { background: var(--danger); color: white; }
+
+.btn-green {
+  background: var(--green-lt);
+  color: var(--green);
+  border: 1px solid #86efac;
+}
+.btn-green:hover { background: var(--green); color: white; }
+
+/* ── RESULT PANEL ── */
+.result-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 480px;
+  color: var(--silver);
+  text-align: center;
+  gap: 12px;
+}
+
+.result-empty-icon { font-size: 56px; opacity: 0.4; }
+.result-empty-text { font-size: 14px; line-height: 1.8; }
+
+/* ── LOADING ── */
+.loading-state {
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 480px;
+  gap: 20px;
+}
+
+.loading-ring {
+  width: 56px; height: 56px;
+  border: 3px solid var(--border);
+  border-top-color: var(--teal);
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.loading-text {
+  font-size: 14px;
+  color: var(--slate);
+  font-weight: 500;
+}
+
+.loading-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--silver);
+}
+
+.loading-step {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transition: color 0.3s;
+}
+.loading-step.active { color: var(--teal); font-weight: 600; }
+.loading-step.done   { color: var(--green); }
+
+/* ── RESULT CONTENT ── */
+.result-content { display: none; }
+
+.rx-summary {
+  background: linear-gradient(135deg, var(--navy), var(--navy2));
+  border-radius: var(--radius);
+  padding: 22px 24px;
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.rx-summary-left { display: flex; align-items: center; gap: 14px; }
+.rx-badge { font-size: 32px; }
+
+.rx-info-label {
+  font-size: 10px;
+  color: rgba(255,255,255,0.45);
+  font-weight: 600;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.rx-info-val {
+  font-family: 'Noto Serif JP', serif;
+  font-size: 18px;
+  font-weight: 600;
+  color: white;
+  margin-top: 2px;
+}
+
+.rx-info-sub {
+  font-size: 12px;
+  color: rgba(255,255,255,0.5);
+  margin-top: 2px;
+}
+
+.rx-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+.rx-tag {
+  background: rgba(255,255,255,0.1);
+  color: rgba(255,255,255,0.8);
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* ── MED TABLE ── */
+.section-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--teal);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  margin-bottom: 12px;
+}
+
+.section-label::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+.med-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 20px;
+  font-size: 13px;
+}
+
+.med-table thead th {
+  background: var(--navy);
+  color: white;
+  padding: 10px 14px;
+  font-weight: 600;
+  font-size: 11px;
+  letter-spacing: 0.5px;
+  text-align: left;
+}
+
+.med-table thead th:first-child { border-radius: 8px 0 0 0; }
+.med-table thead th:last-child  { border-radius: 0 8px 0 0; }
+
+.med-table tbody tr {
+  border-bottom: 1px solid var(--border2);
+  transition: background 0.15s;
+}
+.med-table tbody tr:last-child { border-bottom: none; }
+.med-table tbody tr:hover { background: var(--teal-lt); }
+
+.med-table tbody td {
+  padding: 12px 14px;
+  color: var(--navy);
+  vertical-align: top;
+  line-height: 1.6;
+}
+
+.med-num {
+  width: 28px; height: 28px;
+  background: var(--teal-lt);
+  color: var(--teal);
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 12px;
+  flex-shrink: 0;
+}
+
+.med-name-main { font-weight: 700; color: var(--navy); }
+.med-name-gen  { font-size: 11px; color: var(--slate); margin-top: 2px; }
+
+.dosage-badge {
+  display: inline-block;
+  background: var(--green-lt);
+  color: var(--green);
+  border-radius: 6px;
+  padding: 3px 9px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* ── INFO GRID ── */
+.info-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.info-item {
+  background: var(--off);
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  padding: 12px 14px;
+}
+
+.info-label {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--silver);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+
+.info-val {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--navy);
+}
+
+/* ── NOTE AREA ── */
+.note-area {
+  background: var(--warn-lt);
+  border: 1px solid #fed7aa;
+  border-radius: var(--radius-sm);
+  padding: 14px 16px;
+  margin-bottom: 20px;
+  display: none;
+}
+
+.note-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--warn);
+  margin-bottom: 6px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.note-body {
+  font-size: 12px;
+  color: #92400e;
+  line-height: 1.7;
+}
+
+/* ── ACTION BAR ── */
+.action-bar {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 10px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border2);
+  margin-top: 4px;
+}
+
+/* ── COPY AREA ── */
+.copy-area {
+  background: var(--off);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 14px;
+  margin-top: 16px;
+  display: none;
+}
+
+.copy-title {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--slate);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+
+.copy-text {
+  font-family: 'DM Mono', monospace;
+  font-size: 12px;
+  color: var(--navy);
+  line-height: 1.8;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+/* ── TOAST ── */
+.toast {
+  position: fixed;
+  bottom: 28px; right: 28px;
+  background: var(--navy);
+  color: white;
+  padding: 12px 20px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 500;
+  box-shadow: 0 8px 28px rgba(0,0,0,0.18);
+  transform: translateY(60px);
+  opacity: 0;
+  transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+.toast.show { transform: translateY(0); opacity: 1; }
+
+/* ── MODAL ── */
+.modal-overlay {
+  position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(15, 34, 51, 0.6);
+  display: none; align-items: center; justify-content: center;
+  z-index: 1000; opacity: 0; transition: opacity 0.2s;
+  backdrop-filter: blur(2px);
+}
+.modal-overlay.show { display: flex; opacity: 1; }
+.modal {
+  background: var(--white);
+  border-radius: var(--radius);
+  width: 90%; max-width: 500px;
+  box-shadow: var(--shadow-lg);
+  transform: translateY(20px); transition: transform 0.2s;
+  overflow: hidden;
+}
+.modal-overlay.show .modal { transform: translateY(0); }
+.modal-header {
+  padding: 16px 24px; border-bottom: 1px solid var(--border2);
+  display: flex; align-items: center; justify-content: space-between;
+  background: linear-gradient(to right, var(--teal-lt), var(--white));
+}
+.modal-title { font-weight: 700; font-size: 15px; color: var(--navy); display: flex; align-items: center; gap: 8px; }
+.modal-close { background: none; border: none; font-size: 20px; color: var(--slate); cursor: pointer; }
+.modal-body { padding: 24px; max-height: 70vh; overflow-y: auto; }
+.modal-footer { padding: 16px 24px; border-top: 1px solid var(--border2); display: flex; justify-content: flex-end; gap: 10px; background: var(--off); }
+
+/* ── DARK THEME ── */
+body.dark-theme {
+  --navy:      #e2e8f0;
+  --navy2:     #cbd5e1;
+  --teal:      #2dd4bf;
+  --teal2:     #14b8a6;
+  --teal-lt:   #115e59;
+  --teal-mid:  #0f766e;
+  --green:     #4ade80;
+  --green-lt:  #166534;
+  --white:     #1e293b;
+  --off:       #0f172a;
+  --slate:     #94a3b8;
+  --silver:    #64748b;
+  --border:    #334155;
+  --border2:   #1e293b;
+  --warn:      #fbbf24;
+  --warn-lt:   #78350f;
+  --danger:    #f87171;
+  --danger-lt: #7f1d1d;
+  --shadow-sm: 0 2px 8px rgba(0,0,0,0.3);
+  --shadow:    0 6px 24px rgba(0,0,0,0.4);
+  --shadow-lg: 0 16px 48px rgba(0,0,0,0.5);
+}
+body.dark-theme .header { border-bottom-color: var(--border); box-shadow: 0 2px 16px rgba(0,0,0,0.2); }
+body.dark-theme .panel-header, body.dark-theme .modal-header { background: var(--border); }
+body.dark-theme .upload-zone.has-image { background: var(--off); }
+body.dark-theme .rx-summary { background: linear-gradient(135deg, #0f172a, #1e293b); border: 1px solid var(--border); }
+body.dark-theme .api-input { color: #fff; }
+
+/* ── SETTINGS UI ── */
+.form-group { margin-bottom: 20px; }
+.form-label { display: block; font-size: 12px; font-weight: 700; color: var(--slate); margin-bottom: 8px; }
+.form-input { width: 100%; border: 1.5px solid var(--border); border-radius: 8px; padding: 10px 14px; font-size: 14px; background: var(--off); color: var(--navy); }
+.form-input:focus { outline: none; border-color: var(--teal); }
+.theme-switch { display: flex; gap: 10px; }
+.theme-btn { flex: 1; padding: 10px; border: 1.5px solid var(--border); border-radius: 8px; background: var(--off); color: var(--slate); font-weight: 600; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; justify-content: center; gap: 6px; }
+.theme-btn.active { border-color: var(--teal); background: var(--teal-lt); color: var(--teal); }
+.clear-data-btn { display: block; width: 100%; text-align: center; background: none; border: none; color: var(--silver); font-size: 11px; margin-top: 30px; cursor: pointer; opacity: 0.7; transition: opacity 0.2s; }
+.clear-data-btn:hover { opacity: 1; text-decoration: underline; color: var(--danger); }
+
+/* ── HOW TO USE UI ── */
+.guide-section { margin-bottom: 24px; }
+.guide-section:last-child { margin-bottom: 0; }
+.guide-title { font-size: 14px; font-weight: 700; color: var(--teal); margin-bottom: 12px; display: flex; align-items: center; gap: 6px; }
+.guide-title::before { content: ''; width: 4px; height: 14px; background: var(--teal); border-radius: 2px; }
+.guide-text { font-size: 13px; color: var(--navy); line-height: 1.7; }
+.guide-list { list-style: none; padding-left: 0; margin-top: 10px; }
+.guide-list li { font-size: 13px; color: var(--navy); line-height: 1.6; margin-bottom: 12px; padding-left: 28px; position: relative; }
+.guide-num { position: absolute; left: 0; top: 0; width: 20px; height: 20px; background: var(--teal-lt); color: var(--teal); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; }
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--teal-mid); border-radius: 3px; }
+
+/* ── RESPONSIVE ── */
+@media (max-width: 900px) {
+  .main { grid-template-columns: 1fr; }
+  .info-grid { grid-template-columns: 1fr; }
+  .action-bar { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="header-inner">
+    <div class="logo">
+      <div class="logo-mark">💊</div>
+      <div class="logo-text">
+        <div class="logo-ja">処方箋よみとりくん</div>
+        <div class="logo-en">RX Reader for Pharmacy</div>
+      </div>
+    </div>
+    <div class="header-right">
+      <button class="btn btn-ghost btn-sm" onclick="openModal('howto-modal')" style="border:none; padding: 6px 10px;">📖 使い方</button>
+      <button class="btn btn-ghost btn-sm" onclick="openModal('settings-modal')" style="border:none; padding: 6px 10px;">⚙️ 設定</button>
+      <div class="clinic-tag" id="header-clinic-name">🏥 さくら調剤薬局</div>
+      <div class="api-status">
+        <div class="status-dot" id="status-dot"></div>
+        <span id="status-text">待機中</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- MAIN -->
+<main class="main">
+
+  <!-- 左：入力パネル -->
+  <div>
+    <!-- アップロード -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-icon">📷</div>
+        <div class="panel-title">処方箋の画像</div>
+        <div class="panel-sub">JPG / PNG / HEIC</div>
+      </div>
+      <div class="panel-body">
+        <div class="upload-zone" id="upload-zone"
+          onclick="document.getElementById('file-input').click()"
+          ondragover="handleDrag(event)"
+          ondragleave="handleDragLeave(event)"
+          ondrop="handleDrop(event)">
+          <input type="file" id="file-input" accept="image/*" onchange="handleFile(event)">
+
+          <div id="upload-placeholder">
+            <div class="upload-icon">📋</div>
+            <div class="upload-title">処方箋をここにドロップ</div>
+            <div class="upload-hint">
+              またはタップして画像を選択<br>
+              <em>スマホで撮影した写真もOK</em><br>
+              <span style="font-size:11px;opacity:0.7;">処方箋全体が写るように撮影してください</span>
+            </div>
+          </div>
+
+          <img id="preview-img" alt="処方箋プレビュー">
+          <div class="img-overlay" id="img-overlay">
+            <button class="btn btn-ghost btn-sm" onclick="clearImage(event)">🗑 削除</button>
+            <button class="btn btn-outline btn-sm" onclick="document.getElementById('file-input').click();event.stopPropagation()">↺ 変更</button>
+          </div>
+        </div>
+
+        <!-- 読み取りボタン -->
+        <button class="btn btn-primary" id="analyze-btn" onclick="analyze()" disabled>
+          <span id="btn-icon">🔍</span>
+          <span id="btn-text">処方箋を読み取る</span>
+        </button>
+
+        <!-- ヒント -->
+        <div style="margin-top:16px;background:var(--teal-lt);border-radius:10px;padding:14px 16px;">
+          <div style="font-size:11px;font-weight:700;color:var(--teal);letter-spacing:0.5px;margin-bottom:8px;">📌 きれいに読み取るコツ</div>
+          <ul style="list-style:none;display:flex;flex-direction:column;gap:6px;">
+            <li style="font-size:12px;color:var(--slate);display:flex;gap:8px;align-items:flex-start;">
+              <span style="color:var(--teal);flex-shrink:0;">✓</span>処方箋全体が画角に収まるように
+            </li>
+            <li style="font-size:12px;color:var(--slate);display:flex;gap:8px;align-items:flex-start;">
+              <span style="color:var(--teal);flex-shrink:0;">✓</span>明るい場所で影が入らないように
+            </li>
+            <li style="font-size:12px;color:var(--slate);display:flex;gap:8px;align-items:flex-start;">
+              <span style="color:var(--teal);flex-shrink:0;">✓</span>折り目や汚れがある場合は伸ばして
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 右：結果パネル -->
+  <div class="panel">
+    <div class="panel-header">
+      <div class="panel-icon">📄</div>
+      <div class="panel-title">読み取り結果・入力補助</div>
+      <div class="panel-sub" id="result-timestamp"></div>
+    </div>
+    <div class="panel-body" id="result-area">
+
+      <!-- 待機中 -->
+      <div class="result-empty" id="empty-state">
+        <div class="result-empty-icon">🔬</div>
+        <div class="result-empty-text">
+          左のパネルから処方箋の画像をアップロードして<br>
+          「処方箋を読み取る」ボタンを押してください。<br><br>
+          <span style="font-size:13px;color:var(--teal);">
+            AIが自動で薬の名前・用量・用法を抽出し<br>レセコン入力をサポートします
+          </span>
+        </div>
+      </div>
+
+      <!-- ローディング -->
+      <div class="loading-state" id="loading-state">
+        <div class="loading-ring"></div>
+        <div class="loading-text">処方箋を解析中...</div>
+        <div class="loading-steps">
+          <div class="loading-step" id="step1">📷 画像を受信中</div>
+          <div class="loading-step" id="step2">🔍 文字・薬名を認識中</div>
+          <div class="loading-step" id="step3">💊 用法・用量を整理中</div>
+          <div class="loading-step" id="step4">📋 入力フォームを生成中</div>
+        </div>
+      </div>
+
+      <!-- 結果 -->
+      <div class="result-content" id="result-content">
+
+        <!-- 処方サマリー -->
+        <div class="rx-summary" id="rx-summary-block">
+          <div class="rx-summary-left">
+            <div class="rx-badge">📋</div>
+            <div>
+              <div class="rx-info-label">患者様</div>
+              <div class="rx-info-val" id="res-patient">—</div>
+              <div class="rx-info-sub" id="res-patient-sub">—</div>
+            </div>
+          </div>
+          <div class="rx-tags" id="res-tags"></div>
+        </div>
+
+        <!-- 基本情報 -->
+        <div class="section-label">基本情報</div>
+        <div class="info-grid" id="res-info-grid">
+        </div>
+
+        <!-- お薬一覧 -->
+        <div class="section-label">処方薬一覧</div>
+
+        <div id="note-area" class="note-area">
+          <div class="note-title">⚠️ 注意事項</div>
+          <div class="note-body" id="note-body"></div>
+        </div>
+
+        <table class="med-table" id="med-table">
+          <thead>
+            <tr>
+              <th style="width:36px;">No</th>
+              <th>薬品名</th>
+              <th>用量</th>
+              <th>用法・日数</th>
+            </tr>
+          </thead>
+          <tbody id="med-tbody"></tbody>
+        </table>
+
+        <!-- コピーエリア -->
+        <div class="copy-area" id="copy-area">
+          <div class="copy-title">📋 レセコン入力用テキスト</div>
+          <div class="copy-text" id="copy-text"></div>
+        </div>
+
+        <!-- アクションバー -->
+        <div class="action-bar">
+          <button class="btn btn-green btn-sm" onclick="showCopyText()">
+            📋 入力用テキスト
+          </button>
+          <button class="btn btn-outline btn-sm" onclick="copyAll()">
+            📑 コピー
+          </button>
+          <button class="btn btn-ghost btn-sm" onclick="resetAll()">
+            ↺ やり直す
+          </button>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- HOW TO USE MODAL -->
+<div class="modal-overlay" id="howto-modal" onclick="closeModal(event, 'howto-modal')">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <div class="modal-title">📖 使い方ガイド</div>
+      <button class="modal-close" onclick="closeModal(null, 'howto-modal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="guide-section">
+        <div class="guide-title">目的</div>
+        <p class="guide-text">
+          処方箋の画像からAIが自動でテキストデータ（患者情報、薬品名、用法用量など）を抽出し、薬局でのレセコン入力作業を効率化・正確化することを目的としています。手入力によるミスを防ぎ、業務の負担を軽減します。
+        </p>
+      </div>
+      <div class="guide-section">
+        <div class="guide-title">使い方</div>
+        <ul class="guide-list">
+          <li>
+            <div class="guide-num">1</div>
+            <strong>画像のアップロード</strong><br>
+            左側のパネルに処方箋の画像をドラッグ＆ドロップするか、タップして画像を選択してください。<span style="color:var(--slate);font-size:12px;">（スマホで撮影した写真も利用可能です）</span>
+          </li>
+          <li>
+            <div class="guide-num">2</div>
+            <strong>読み取りの実行</strong><br>
+            画像がセットされたら「処方箋を読み取る」ボタンを押してください。AIが画像の解析を開始します。
+          </li>
+          <li>
+            <div class="guide-num">3</div>
+            <strong>結果の確認</strong><br>
+            右側のパネルに抽出された患者情報や処方薬の一覧が表示されます。元の処方箋画像と照らし合わせ、内容が正しいか確認してください。
+          </li>
+          <li>
+            <div class="guide-num">4</div>
+            <strong>レセコンへの入力</strong><br>
+            「入力用テキスト」または「コピー」ボタンを使用してデータをコピーし、お使いのレセコンシステムに貼り付けてご利用ください。
+          </li>
+        </ul>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-primary btn-sm" style="margin-top:0; width:auto; padding: 8px 20px;" onclick="closeModal(null, 'howto-modal')">閉じる</button>
+    </div>
+  </div>
+</div>
+
+<!-- SETTINGS MODAL -->
+<div class="modal-overlay" id="settings-modal" onclick="closeModal(event, 'settings-modal')">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <div class="modal-title">⚙️ 設定</div>
+      <button class="modal-close" onclick="closeModal(null, 'settings-modal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">色合い（テーマ）</label>
+        <div class="theme-switch">
+          <button class="theme-btn active" id="btn-theme-light" onclick="setTheme('light')">☀️ ライト</button>
+          <button class="theme-btn" id="btn-theme-dark" onclick="setTheme('dark')">🌙 ダーク</button>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">お客様の基本情報（薬局・施設名）</label>
+        <input type="text" class="form-input" id="input-clinic-name" placeholder="例：さくら調剤薬局" value="さくら調剤薬局">
+        <p style="font-size:11px; color:var(--slate); margin-top:6px;">ヘッダーに表示される名称です。</p>
+      </div>
+
+      <button class="clear-data-btn" onclick="clearDemoData()">デモデータ クリア</button>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost btn-sm" onclick="closeModal(null, 'settings-modal')">キャンセル</button>
+      <button class="btn btn-primary btn-sm" style="margin-top:0; width:auto; padding: 8px 20px;" onclick="saveSettings()">保存して閉じる</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ══════════════════════════════
+// STATE
+// ══════════════════════════════
+let imageBase64 = null;
+let imageType   = 'image/jpeg';
+let resultData  = null;
+
+// ══════════════════════════════
+// SETTINGS & MODAL & THEME
+// ══════════════════════════════
+function initSettings() {
+  const savedTheme = localStorage.getItem('rx_theme') || 'light';
+  const savedName = localStorage.getItem('rx_clinic_name') || 'さくら調剤薬局';
+
+  setTheme(savedTheme, false);
+  document.getElementById('input-clinic-name').value = savedName;
+  document.getElementById('header-clinic-name').innerHTML = `🏥 ${savedName}`;
+}
+
+function setTheme(theme, save = true) {
+  if (theme === 'dark') {
+    document.body.classList.add('dark-theme');
+    document.getElementById('btn-theme-dark').classList.add('active');
+    document.getElementById('btn-theme-light').classList.remove('active');
+  } else {
+    document.body.classList.remove('dark-theme');
+    document.getElementById('btn-theme-light').classList.add('active');
+    document.getElementById('btn-theme-dark').classList.remove('active');
+  }
+  if (save) {
+    localStorage.setItem('rx_theme', theme);
+  }
+}
+
+function saveSettings() {
+  const newName = document.getElementById('input-clinic-name').value.trim() || '名称未設定';
+  localStorage.setItem('rx_clinic_name', newName);
+  document.getElementById('header-clinic-name').innerHTML = `🏥 ${newName}`;
+  
+  const isDark = document.body.classList.contains('dark-theme');
+  localStorage.setItem('rx_theme', isDark ? 'dark' : 'light');
+
+  closeModal(null, 'settings-modal');
+  showToast('✅ 設定を保存しました');
+}
+
+function clearDemoData() {
+  if (confirm('ローカルに保存された設定データ等をクリアしますか？')) {
+    localStorage.clear();
+    showToast('🗑 データをクリアしました。再読み込みします...');
+    setTimeout(() => location.reload(), 1500);
+  }
+}
+
+function openModal(modalId) {
+  if(modalId === 'settings-modal') {
+    document.getElementById('input-clinic-name').value = localStorage.getItem('rx_clinic_name') || 'さくら調剤薬局';
+  }
+  const m = document.getElementById(modalId);
+  m.classList.add('show');
+}
+
+function closeModal(event, modalId) {
+  if (event && event.target.id !== modalId) return;
+  document.getElementById(modalId).classList.remove('show');
+}
+
+function setStatus(state) {
+  const dot  = document.getElementById('status-dot');
+  const text = document.getElementById('status-text');
+  dot.className = 'status-dot';
+  if (state === 'active')  { dot.classList.add('active');  text.textContent = 'API接続済'; }
+  if (state === 'loading') { dot.classList.add('loading'); text.textContent = '解析中...'; }
+  if (state === 'error')   { dot.classList.add('error');   text.textContent = 'エラー'; }
+  if (state === 'idle')    { text.textContent = '待機中'; }
+}
+
+// ══════════════════════════════
+// FILE HANDLING
+// ══════════════════════════════
+function handleFile(e) {
+  const file = e.target.files[0];
+  if (file) loadImage(file);
+}
+
+function handleDrag(e) {
+  e.preventDefault();
+  document.getElementById('upload-zone').classList.add('drag-over');
+}
+
+function handleDragLeave(e) {
+  document.getElementById('upload-zone').classList.remove('drag-over');
+}
+
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById('upload-zone').classList.remove('drag-over');
+  const file = e.dataTransfer.files[0];
+  if (file && file.type.startsWith('image/')) loadImage(file);
+}
+
+function loadImage(file) {
+  imageType = file.type || 'image/jpeg';
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    imageBase64 = ev.result.split(',')[1];
+    const img = document.getElementById('preview-img');
+    img.src = ev.result;
+    img.style.display = 'block';
+    document.getElementById('upload-placeholder').style.display = 'none';
+    document.getElementById('upload-zone').classList.add('has-image');
+    updateAnalyzeBtn();
+  };
+  reader.readAsDataURL(file);
+}
+
+function clearImage(e) {
+  e.stopPropagation();
+  imageBase64 = null;
+  document.getElementById('preview-img').style.display = 'none';
+  document.getElementById('upload-placeholder').style.display = 'block';
+  document.getElementById('upload-zone').classList.remove('has-image');
+  document.getElementById('file-input').value = '';
+  updateAnalyzeBtn();
+}
+
+function updateAnalyzeBtn() {
+  const btn = document.getElementById('analyze-btn');
+  btn.disabled = !imageBase64;
+}
+
+// ══════════════════════════════
+// ANALYZE
+// ══════════════════════════════
+// ※ Cloudflare WorkersのエンドポイントURL（後でご自身の環境に合わせて変更してください）
+const WORKERS_URL = 'https://your-worker-url.workers.dev/api/analyze';
+
+async function analyze() {
+  showLoading();
+  setStatus('loading');
+
+  // Loading steps animation
+  animateSteps();
+
+  /*
+  // ▼▼▼ 将来的にCloudflare Workersと通信する際の実装例 ▼▼▼
+  try {
+    const res = await fetch(WORKERS_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      // フロント側からは画像データのみを送信し、APIキーやプロンプトの管理はWorkers側で行う
+      body: JSON.stringify({
+        image: imageBase64,
+        mime_type: imageType
+      })
+    });
+
+    if (!res.ok) {
+      const err = await res.json();
+      throw new Error(err.error || 'APIエラー');
+    }
+
+    const parsed = await res.json();
+    setStatus('active');
+    renderResult(parsed);
+
+  } catch (err) {
+    setStatus('error');
+    showToast('⚠️ ' + err.message + '　デモデータを表示します');
+    renderResult(DEMO_DATA);
+  }
+  // ▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲
+  */
+
+  // --- 現在はUI動作確認用にデモデータを表示します ---
+  await simulateLoad();
+  setStatus('active');
+  renderResult(DEMO_DATA);
+}
+
+function showLoading() {
+  document.getElementById('empty-state').style.display = 'none';
+  document.getElementById('result-content').style.display = 'none';
+  document.getElementById('loading-state').style.display = 'flex';
+  document.getElementById('analyze-btn').disabled = true;
+  document.getElementById('btn-text').textContent = '解析中...';
+  document.getElementById('copy-area').style.display = 'none';
+}
+
+async function simulateLoad() {
+  animateSteps();
+  await sleep(2800);
+}
+
+function animateSteps() {
+  const steps = ['step1','step2','step3','step4'];
+  steps.forEach(s => document.getElementById(s).className = 'loading-step');
+  steps.forEach((s, i) => {
+    setTimeout(() => {
+      if(i > 0) document.getElementById(steps[i-1]).className = 'loading-step done';
+      document.getElementById(s).className = 'loading-step active';
+    }, i * 700);
+  });
+}
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+// ══════════════════════════════
+// RENDER RESULT
+// ══════════════════════════════
+function renderResult(d) {
+  resultData = d;
+  document.getElementById('loading-state').style.display = 'none';
+  document.getElementById('result-content').style.display = 'block';
+
+  // timestamp
+  const now = new Date();
+  document.getElementById('result-timestamp').textContent =
+    `読み取り完了 ${now.getHours()}:${String(now.getMinutes()).padStart(2,'0')}`;
+
+  // patient summary
+  document.getElementById('res-patient').textContent = d.patient_name || '—';
+  document.getElementById('res-patient-sub').textContent =
+    [d.patient_age, d.patient_gender].filter(Boolean).join('・') || '—';
+
+  // tags
+  const tags = [];
+  if (d.days) tags.push(`${d.days}日分`);
+  if (d.refill) tags.push(`リフィル${d.refill}`);
+  if (d.confidence) {
+    const conf = {high:'高精度',medium:'中精度',low:'要確認'};
+    tags.push(conf[d.confidence] || d.confidence);
+  }
+  document.getElementById('res-tags').innerHTML = tags.map(t =>
+    `<div class="rx-tag">${t}</div>`).join('');
+
+  // info grid
+  const infos = [
+    ['処方日', d.issued_date],
+    ['有効期限', d.expiry_date],
+    ['処方医療機関', d.hospital_name],
+    ['担当医', d.doctor_name],
+    ['医療機関TEL', d.hospital_tel],
+    ['処方日数', d.days ? d.days + '日' : '—'],
+  ];
+  document.getElementById('res-info-grid').innerHTML = infos.map(([l, v]) => `
+    <div class="info-item">
+      <div class="info-label">${l}</div>
+      <div class="info-val">${v || '—'}</div>
+    </div>`).join('');
+
+  // notes
+  if (d.notes) {
+    document.getElementById('note-area').style.display = 'block';
+    document.getElementById('note-body').textContent = d.notes;
+  }
+
+  // med table
+  const tbody = document.getElementById('med-tbody');
+  tbody.innerHTML = '';
+  (d.medications || []).forEach(m => {
+    tbody.innerHTML += `
+      <tr>
+        <td><div class="med-num">${m.no}</div></td>
+        <td>
+          <div class="med-name-main">${m.name}</div>
+          ${m.generic ? `<div class="med-name-gen">一般名：${m.generic}</div>` : ''}
+        </td>
+        <td><div class="dosage-badge">${m.qty}${m.unit}</div></td>
+        <td>
+          <div style="font-weight:600;font-size:13px;">${m.timing}</div>
+          <div style="font-size:11px;color:var(--slate);margin-top:2px;">
+            ${m.days}日分${m.note ? '　⚠️ ' + m.note : ''}
+          </div>
+        </td>
+      </tr>`;
+  });
+
+  // copy text
+  buildCopyText(d);
+
+  // btn reset
+  document.getElementById('analyze-btn').disabled = false;
+  document.getElementById('btn-text').textContent = '再度読み取る';
+}
+
+function buildCopyText(d) {
+  const lines = [];
+  lines.push(`【処方箋入力補助データ】`);
+  lines.push(`患者：${d.patient_name} ${d.patient_age || ''} ${d.patient_gender || ''}`);
+  lines.push(`処方日：${d.issued_date || '—'}　有効期限：${d.expiry_date || '—'}`);
+  lines.push(`処方機関：${d.hospital_name || '—'}　担当医：${d.doctor_name || '—'}`);
+  lines.push(`処方日数：${d.days || '—'}日`);
+  lines.push(`─────────────────`);
+  (d.medications || []).forEach(m => {
+    lines.push(`[${m.no}] ${m.name}`);
+    lines.push(`    ${m.qty}${m.unit}　${m.timing}　${m.days}日分`);
+    if (m.note) lines.push(`    ※ ${m.note}`);
+  });
+  if (d.notes) {
+    lines.push(`─────────────────`);
+    lines.push(`注意事項：${d.notes}`);
+  }
+  document.getElementById('copy-text').textContent = lines.join('\n');
+}
+
+function showCopyText() {
+  const area = document.getElementById('copy-area');
+  area.style.display = area.style.display === 'none' ? 'block' : 'none';
+}
+
+function copyAll() {
+  const text = document.getElementById('copy-text').textContent;
+  if (!text) { showToast('⚠️ 先に読み取りを実行してください'); return; }
+  navigator.clipboard.writeText(text).then(() => showToast('📋 クリップボードにコピーしました'));
+}
+
+function resetAll() {
+  document.getElementById('result-content').style.display = 'none';
+  document.getElementById('empty-state').style.display = 'flex';
+  document.getElementById('note-area').style.display = 'none';
+  document.getElementById('copy-area').style.display = 'none';
+  document.getElementById('result-timestamp').textContent = '';
+  clearImage({ stopPropagation: () => {} });
+}
+
+// ══════════════════════════════
+// TOAST
+// ══════════════════════════════
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3200);
+}
+
+// ══════════════════════════════
+// DEMO DATA
+// ══════════════════════════════
+const DEMO_DATA = {
+  patient_name: "山田　太郎（やまだ たろう）",
+  patient_age: "67歳",
+  patient_gender: "男性",
+  issued_date: "2026年3月19日",
+  expiry_date: "2026年3月23日",
+  hospital_name: "さくら内科クリニック",
+  doctor_name: "佐藤　一郎",
+  hospital_tel: "03-1234-5678",
+  days: "28",
+  refill: "不可",
+  confidence: "high",
+  medications: [
+    {
+      no: 1,
+      name: "アムロジピン錠 5mg「サワイ」",
+      generic: "アムロジピンベシル酸塩",
+      qty: "1",
+      unit: "錠",
+      timing: "朝食後",
+      days: "28",
+      note: ""
+    },
+    {
+      no: 2,
+      name: "メトホルミン塩酸塩錠 500mg「トーワ」",
+      generic: "メトホルミン塩酸塩",
+      qty: "1",
+      unit: "錠",
+      timing: "毎食後（1日3回）",
+      days: "28",
+      note: ""
+    },
+    {
+      no: 3,
+      name: "ロスバスタチン錠 5mg「ニプロ」",
+      generic: "ロスバスタチンカルシウム",
+      qty: "1",
+      unit: "錠",
+      timing: "夕食後",
+      days: "28",
+      note: ""
+    },
+    {
+      no: 4,
+      name: "ランソプラゾールOD錠 15mg「トーワ」",
+      generic: "ランソプラゾール",
+      qty: "1",
+      unit: "錠",
+      timing: "起床時",
+      days: "28",
+      note: "口腔内崩壊錠"
+    }
+  ],
+  notes: "② メトホルミンは造影剤使用48時間前より休薬のこと。腎機能確認済み（eGFR 58）。"
+};
+
+// 初期状態
+initSettings();
+setStatus('idle');
+</script>
+</body>
+</html>
